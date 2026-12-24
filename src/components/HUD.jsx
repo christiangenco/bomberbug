@@ -4,17 +4,22 @@ import { PLAYER_COLORS } from '../game/constants.js';
 /**
  * Displays status for each player: color, name, bombs, radius, super bomb, dead.
  */
-function HUD({ players }) {
+function HUD({ players, people }) {
   return (
     <div className="hud">
       {players.map((player, index) => (
-        <PlayerStatus key={index} player={player} playerIndex={index} />
+        <PlayerStatus
+          key={index}
+          player={player}
+          playerIndex={index}
+          name={index < people ? `P${index + 1}` : 'CPU'}
+        />
       ))}
     </div>
   );
 }
 
-function PlayerStatus({ player, playerIndex }) {
+function PlayerStatus({ player, playerIndex, name }) {
   const isAlive = player.grid !== null;
   const color = PLAYER_COLORS[playerIndex] ?? player.color;
 
@@ -24,7 +29,7 @@ function PlayerStatus({ player, playerIndex }) {
         className="player-status__color"
         style={{ backgroundColor: color }}
       />
-      <span className="player-status__name">P{playerIndex + 1}</span>
+      <span className="player-status__name">{name}</span>
 
       {isAlive ? (
         <>

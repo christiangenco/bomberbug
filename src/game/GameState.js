@@ -8,10 +8,13 @@ import { RandomBug } from '../entities/RandomBug.js';
 import { Bomb } from '../entities/Bomb.js';
 import { Fire } from '../entities/Fire.js';
 import { soundManager } from './SoundManager.js';
+import { ComputerPlayer } from './ComputerPlayer.js';
+import { levelSettings } from './levels.js';
 import {
   GRID_ROWS,
   GRID_COLS,
   PLAYER_COLORS,
+  TICK_RATE,
 } from './constants.js';
 
 /**
@@ -20,13 +23,19 @@ import {
 export class GameState {
   /**
    * @param {object} options
-   * @param {number} options.playerCount - Number of players (1-4)
+   * @param {number} options.playerCount - Number of players (1-4), computers included
+   * @param {number} [options.computers] - How many of them the computer steers (the last ones)
+   * @param {() => number} [options.random] - Random numbers for the computers
    * @param {number} options.level - Current difficulty level (1+)
    * @param {number} [options.rows] - Grid rows (default GRID_ROWS)
    * @param {number} [options.cols] - Grid cols (default GRID_COLS)
    */
-  constructor({ playerCount = 2, level = 1, rows, cols } = {}) {
+  constructor({ playerCount = 2, computers = 0, level = 1, rows, cols, random = Math.random } = {}) {
     this.playerCount = Math.max(1, Math.min(4, playerCount));
+    this.computers = Math.max(0, Math.min(this.playerCount, computers));
+    /** People are players 0 to humans-1; the computer steers the rest. */
+    this.humans = this.playerCount - this.computers;
+    this.random = random;
     this.level = Math.max(1, level);
     this.rows = rows ?? GRID_ROWS;
     this.cols = cols ?? GRID_COLS;
@@ -42,6 +51,8 @@ export class GameState {
     this.players = [];
     this.gameOver = false;
     this.winner = null;
+    /** 'person', 'computer' or 'draw' once the round is over. */
+    this.result = null;
 
     /** Callbacks for UI effects. Set by Game component. */
     this._onExplosion = null;
@@ -96,6 +107,9 @@ export class GameState {
     this.players = [];
     this.gameOver = false;
     this.winner = null;
+    this.result = null;
+    this.ticks = 0;
+    this.timeUp = false;
 
     // 1. Place Walls at every position where BOTH row AND col are odd
     for (let r = 0; r < this.rows; r++) {
@@ -175,6 +189,11 @@ export class GameState {
       this.players.push(player);
     }
 
+    const { seconds, computer: skill } = levelSettings(this.level);
+    this.roundTicks = Math.round(seconds * 1000 / TICK_RATE);
+    this.computerPlayers = this.players.slice(this.humans)
+      .map(bug => new ComputerPlayer(this, bug, { skill, random: this.random }));
+
     // 7. Optionally spawn RandomBugs at higher levels (level 3+)
     if (this.level >= 3) {
       const bugCount = Math.floor(
@@ -203,17 +222,21 @@ export class GameState {
 
   /**
    * Check win condition after each tick.
-   * Count living players (those still in the grid).
-   * If 1 or fewer remain, game over.
+   * Count living players (those still in the grid). The round is over when 1
+   * or fewer remain, or when every person is dead, even if computers live.
    */
   checkWinCondition() {
     if (this.gameOver) return;
 
     const alive = this.players.filter(p => p.grid !== null);
+    const peopleAlive = alive.some(p => p.playerIndex < this.humans);
+    const peopleOut = this.humans > 0 && !peopleAlive;
 
-    if (alive.length <= 1) {
+    if (alive.length <= 1 || peopleOut) {
       this.gameOver = true;
-      this.winner = alive.length === 1 ? alive[0] : null; // null = draw
+      this.winner = alive.length === 1 ? alive[0] : null;
+      if (alive.length === 0) this.result = 'draw';
+      else this.result = peopleAlive ? 'person' : 'computer';
       soundManager.play('game_over');
     }
   }
@@ -224,6 +247,9 @@ export class GameState {
    */
   tick() {
     if (this.gameOver) return;
+
+    // Computers move first, so they can still step out of a bomb on its last tick.
+    for (const computer of this.computerPlayers) computer.act();
 
     // Collect all entities that can act.
     // We snapshot the list before iterating since act() can modify the grid.
@@ -248,6 +274,13 @@ export class GameState {
     }
 
     this.checkWinCondition();
+
+    if (!this.gameOver && ++this.ticks >= this.roundTicks) {
+      this.gameOver = true;
+      this.timeUp = true;
+      this.result = 'draw';
+      soundManager.play('game_over');
+    }
   }
 
   /**

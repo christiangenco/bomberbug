@@ -1,7 +1,9 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import Menu from './components/Menu.jsx';
 import Game from './components/Game.jsx';
 import GameOver from './components/GameOver.jsx';
+import { soundManager } from './game/SoundManager.js';
+import { SOUNDS } from './game/constants.js';
 import './styles/Game.css';
 
 /**
@@ -9,27 +11,30 @@ import './styles/Game.css';
  */
 function App() {
   const [screen, setScreen] = useState('menu');      // 'menu' | 'game' | 'gameover'
-  const [playerCount, setPlayerCount] = useState(2);
-  const [winner, setWinner] = useState(null);
+  const [setup, setSetup] = useState({ people: 1, computers: 1 });
+  const [outcome, setOutcome] = useState(null);      // { result, winner, timeUp }
   // Key to force-remount <Game> on restart
   const [gameKey, setGameKey] = useState(0);
 
-  const handleStart = useCallback((count) => {
-    setPlayerCount(count);
-    setWinner(null);
+  useEffect(() => {
+    soundManager.preload(SOUNDS);
+    return soundManager.listen();
+  }, []);
+
+  const play = useCallback(() => {
+    setOutcome(null);
     setGameKey(k => k + 1);
     setScreen('game');
   }, []);
 
-  const handleGameOver = useCallback((w) => {
-    setWinner(w);
+  const handleStart = useCallback((people, computers) => {
+    setSetup({ people, computers });
+    play();
+  }, [play]);
+
+  const handleGameOver = useCallback((o) => {
+    setOutcome(o);
     setScreen('gameover');
-  }, []);
-
-  const handleRestart = useCallback(() => {
-    setWinner(null);
-    setGameKey(k => k + 1);
-    setScreen('game');
   }, []);
 
   const handleMenu = useCallback(() => {
@@ -37,21 +42,27 @@ function App() {
   }, []);
 
   return (
-    <div className="app">
+    <div className={`app app--${screen}`}>
       {screen === 'menu' && (
-        <Menu onStart={handleStart} />
+        <Menu
+          onStart={handleStart}
+          initialPeople={setup.people}
+          initialComputers={setup.computers}
+        />
       )}
       {screen === 'game' && (
         <Game
           key={gameKey}
-          playerCount={playerCount}
+          people={setup.people}
+          computers={setup.computers}
           onGameOver={handleGameOver}
         />
       )}
       {screen === 'gameover' && (
         <GameOver
-          winner={winner}
-          onRestart={handleRestart}
+          {...outcome}
+          people={setup.people}
+          onRestart={play}
           onMenu={handleMenu}
         />
       )}

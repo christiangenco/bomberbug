@@ -291,3 +291,189 @@ body {
     width: 50px;
   }
 }
+
+/* ── Countdown (last 30 seconds) ──────────────────────── */
+.game__time {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #c0392b;
+  color: #fff;
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.game__stage {
+  width: 100%;
+}
+
+/* ── Touch Controls ───────────────────────────────────── */
+.touch-controls {
+  display: none;
+}
+
+/* ── Phones and tablets ───────────────────────────────────
+   One screen, no scrolling: the board takes all the room that the status
+   line, the toolbar and the buttons leave. */
+@media (pointer: coarse) {
+  body {
+    overscroll-behavior: none;
+    /* no zoom on a double tap */
+    touch-action: manipulation;
+  }
+
+  /* dvh is the part of the screen the browser bars leave visible */
+  .app {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .game {
+    --button: clamp(48px, 15vw, 64px);
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "hud   hud   hud"
+      "stage stage stage"
+      "bar   bar   bar"
+      "pad   .     bomb";
+    align-items: center;
+    justify-items: center;
+    gap: 6px;
+    width: 100%;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    box-sizing: border-box;
+    padding:
+      max(4px, env(safe-area-inset-top))
+      max(4px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom))
+      max(4px, env(safe-area-inset-left));
+    overflow: hidden;
+    /* no text selection or long-press menu */
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .game .hud {
+    grid-area: hud;
+    flex-direction: row;
+    gap: 4px;
+    font-size: 0.75rem;
+  }
+
+  .game .player-status {
+    gap: 4px;
+    padding: 3px 8px;
+    font-size: 0.75rem;
+  }
+
+  .game__stage {
+    grid-area: stage;
+    align-self: stretch;
+    justify-self: stretch;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 0;
+    container-type: size;
+  }
+
+  .game .game__grid-wrapper {
+    width: min(100cqw, 100cqh * 13 / 11);
+    max-width: none;
+  }
+
+  .game__toolbar {
+    grid-area: bar;
+  }
+
+  .game__toolbar .controls {
+    display: none;
+  }
+
+  .game__toolbar button {
+    min-height: 36px;
+  }
+
+  .touch-controls {
+    display: contents;
+  }
+
+  .touch-pad {
+    grid-area: pad;
+    justify-self: start;
+    display: grid;
+    grid-template-columns: repeat(3, var(--button));
+    grid-template-rows: repeat(3, var(--button));
+    grid-template-areas:
+      ".    up   ."
+      "left .    right"
+      ".    down .";
+  }
+
+  .touch-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+    font-size: 1.4rem;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+    /* holding a button must not scroll or zoom */
+    touch-action: none;
+  }
+
+  .touch-btn:active {
+    background: rgba(255, 255, 255, 0.35);
+  }
+
+  .touch-btn--up    { grid-area: up; }
+  .touch-btn--left  { grid-area: left; }
+  .touch-btn--right { grid-area: right; }
+  .touch-btn--down  { grid-area: down; }
+
+  .touch-btn--bomb {
+    grid-area: bomb;
+    justify-self: end;
+    width: calc(var(--button) * 1.5);
+    height: calc(var(--button) * 1.5);
+    margin-right: 8px;
+    border-radius: 50%;
+    background: rgba(255, 80, 80, 0.3);
+    border-color: rgba(255, 100, 100, 0.4);
+    font-size: 2rem;
+  }
+
+  .touch-btn--bomb:active {
+    background: rgba(255, 80, 80, 0.55);
+  }
+}
+
+/* Landscape: arrows on the left, bomb on the right, the board between */
+@media (pointer: coarse) and (orientation: landscape) {
+  .game {
+    --button: clamp(44px, 15vh, 64px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "pad hud   bomb"
+      "pad stage bomb"
+      "pad bar   bomb";
+  }
+
+  .touch-pad,
+  .touch-btn--bomb {
+    align-self: center;
+  }
+}

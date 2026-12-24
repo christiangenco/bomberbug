@@ -37,8 +37,8 @@ export function useKeyboard(gameState, isRunning) {
       const { playerIndex, action } = mapping;
       const player = gs.players[playerIndex];
 
-      // Ignore input for dead or non-existent players
-      if (!player || player.grid === null) return;
+      // Ignore input for dead or non-existent players, and keys for a computer
+      if (!player || player.grid === null || playerIndex >= gs.humans) return;
 
       event.preventDefault();
 

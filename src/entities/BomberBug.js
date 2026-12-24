@@ -5,6 +5,7 @@ import { Bonus } from './Bonus.js';
 import { Wall } from './Wall.js';
 import { Brick } from './Brick.js';
 import { Fire } from './Fire.js';
+import { RandomBug } from './RandomBug.js';
 import { soundManager } from '../game/SoundManager.js';
 import { BOMB_TIMER } from '../game/constants.js';
 
@@ -51,6 +52,7 @@ export class BomberBug extends Entity {
     }
     if (occupant instanceof Bomb) return;
     if (occupant instanceof BomberBug) return;
+    if (occupant instanceof RandomBug) return; // enemy bugs block the way, BlockBug too
 
     // Can move into: empty, Bonus, Fire, or other generic entities
     const oldLocation = this.location;

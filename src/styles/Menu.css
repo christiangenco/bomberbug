@@ -31,7 +31,7 @@
   margin-bottom: 28px;
 }
 
-.menu__players label {
+.menu__label {
   font-size: 1.1rem;
   font-weight: 600;
 }
@@ -53,6 +53,12 @@
   border-color: #888;
   background: #3a3a5e;
   transform: scale(1.05);
+}
+
+.menu__players button:disabled {
+  opacity: 0.25;
+  cursor: default;
+  transform: none;
 }
 
 .menu__players button.active {
@@ -113,6 +119,11 @@
   margin-bottom: 16px;
 }
 
+.game-over__note {
+  font-size: 1.1rem;
+  color: #aaa;
+}
+
 .game-over__result {
   font-size: 1.6rem;
   font-weight: 700;
@@ -156,76 +167,52 @@
   background: #3a6a3a;
 }
 
-/* ── Touch Controls ───────────────────────────────────── */
-.touch-controls {
-  display: none;
-}
-
-@media (pointer: coarse) {
-  .touch-controls {
-    display: grid;
-    grid-template-areas:
-      ".    up    .     ."
-      "left down  right bomb";
-    grid-template-columns: 64px 64px 64px 64px;
-    grid-template-rows: 64px 64px;
-    gap: 8px;
-    position: fixed;
-    bottom: 20px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 100;
-    /* prevent text selection on long-press */
-    user-select: none;
-    -webkit-user-select: none;
-  }
-
-  .touch-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 2px solid rgba(255, 255, 255, 0.3);
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.15);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    color: #fff;
-    font-size: 1.4rem;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-    touch-action: manipulation;
-    transition: background 0.1s, transform 0.1s;
-  }
-
-  .touch-btn:active {
-    background: rgba(255, 255, 255, 0.35);
-    transform: scale(0.92);
-  }
-
-  .touch-btn--up    { grid-area: up; }
-  .touch-btn--left  { grid-area: left; }
-  .touch-btn--right { grid-area: right; }
-  .touch-btn--down  { grid-area: down; }
-  .touch-btn--bomb  {
-    grid-area: bomb;
-    background: rgba(255, 80, 80, 0.3);
-    border-color: rgba(255, 100, 100, 0.4);
-    font-size: 1.6rem;
-  }
-  .touch-btn--bomb:active {
-    background: rgba(255, 80, 80, 0.55);
-    transform: scale(0.92);
-  }
-
-  /* Give room for touch controls at bottom. Two classes, so that the narrow
-     screen `.game { padding }` rule in Game.css cannot cancel it. */
-  .app .game {
-    padding-bottom: 170px;
-  }
-}
-
 /* ── Shared Animations ────────────────────────────────── */
 @keyframes fade-in {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Phones: compact, so the menu fits without scrolling ── */
+@media (pointer: coarse) {
+  .menu,
+  .game-over {
+    padding: 12px 16px;
+  }
+
+  .menu h1,
+  .game-over h1 {
+    font-size: 1.8rem;
+    margin: 0 0 6px;
+  }
+
+  .menu__subtitle {
+    margin: 0 0 14px;
+    font-size: 0.9rem;
+  }
+
+  .menu__players {
+    margin-bottom: 14px;
+  }
+
+  .menu__players button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .menu__controls {
+    margin-top: 16px;
+    padding: 8px 12px;
+    text-align: center;
+  }
+
+  .menu__controls h2 {
+    margin: 0 0 4px;
+  }
+
+  .menu__controls p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: #bbb;
+  }
 }

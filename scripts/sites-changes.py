@@ -16,7 +16,7 @@ import shutil
 import sys
 from pathlib import Path
 
-DESCRIPTION = "A Bomberman-style game for 2 to 4 players on one keyboard."
+DESCRIPTION = "A Bomberman-style game: play the computer or your friends, on a computer or a phone."
 FAVICON = "assets/img/BomberBug.gif"
 # Goes inside the page head, so the screen is not white while the css file loads.
 HEAD_CSS = "html, body { background: #1a1a2e; }"
@@ -28,7 +28,7 @@ CSP = "; ".join([
     "img-src 'self' data: https://cdn.gxbsites.com",
     "manifest-src 'self'",
     "connect-src 'self'",
-    "media-src 'self' blob:",
+    "media-src 'self'",
     "base-uri 'none'",
     "form-action 'none'",
     "object-src 'none'",
@@ -87,7 +87,7 @@ def main(dist, out):
             # Text for a visitor or a search engine without JavaScript.
             # The game replaces it when it starts.
             '<div id="root"><h1>BomberBug</h1>'
-            '<p>A classic Bomberman-style game for 2 to 4 players in your browser.</p></div>'
+            '<p>A classic Bomberman-style game in your browser, against the computer or friends.</p></div>'
             f'<script type="module" src="/{names["js"]}"></script>'
         ),
     }})
