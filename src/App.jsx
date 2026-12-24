@@ -2,6 +2,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import Menu from './components/Menu.jsx';
 import Game from './components/Game.jsx';
 import GameOver from './components/GameOver.jsx';
+import BeatGame from './components/BeatGame.jsx';
 import { soundManager } from './game/SoundManager.js';
 import { SOUNDS } from './game/constants.js';
 import './styles/Game.css';
@@ -10,7 +11,8 @@ import './styles/Game.css';
  * Root component: manages screen transitions between menu, game, and game-over.
  */
 function App() {
-  const [screen, setScreen] = useState('menu');      // 'menu' | 'game' | 'gameover'
+  const [screen, setScreen] = useState('menu');      // 'menu' | 'game' | 'gameover' | 'won'
+  const [level, setLevel] = useState(1);
   const [setup, setSetup] = useState({ people: 1, computers: 1 });
   const [outcome, setOutcome] = useState(null);      // { result, winner, timeUp }
   // Key to force-remount <Game> on restart
@@ -21,7 +23,9 @@ function App() {
     return soundManager.listen();
   }, []);
 
-  const play = useCallback(() => {
+  /** Start a fresh round of a level. */
+  const play = useCallback((nextLevel) => {
+    setLevel(nextLevel);
     setOutcome(null);
     setGameKey(k => k + 1);
     setScreen('game');
@@ -29,13 +33,19 @@ function App() {
 
   const handleStart = useCallback((people, computers) => {
     setSetup({ people, computers });
-    play();
+    play(1);
   }, [play]);
 
   const handleGameOver = useCallback((o) => {
     setOutcome(o);
     setScreen('gameover');
   }, []);
+
+  /** The button after a round; no level left means the game is won. */
+  const handleNext = useCallback((nextLevel) => {
+    if (nextLevel === null) setScreen('won');
+    else play(nextLevel);
+  }, [play]);
 
   const handleMenu = useCallback(() => {
     setScreen('menu');
@@ -55,6 +65,7 @@ function App() {
           key={gameKey}
           people={setup.people}
           computers={setup.computers}
+          level={level}
           onGameOver={handleGameOver}
         />
       )}
@@ -62,10 +73,12 @@ function App() {
         <GameOver
           {...outcome}
           people={setup.people}
-          onRestart={play}
+          level={level}
+          onNext={handleNext}
           onMenu={handleMenu}
         />
       )}
+      {screen === 'won' && <BeatGame onMenu={handleMenu} />}
     </div>
   );
 }

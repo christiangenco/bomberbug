@@ -5,6 +5,7 @@ import { Brick } from '../entities/Brick.js';
 import { Bonus } from '../entities/Bonus.js';
 import { BomberBug } from '../entities/BomberBug.js';
 import { RandomBug } from '../entities/RandomBug.js';
+import { BlockBug } from '../entities/BlockBug.js';
 import { Bomb } from '../entities/Bomb.js';
 import { Fire } from '../entities/Fire.js';
 import { soundManager } from './SoundManager.js';
@@ -126,10 +127,9 @@ export class GameState {
       this.getTabooLocations().map(loc => `${loc.row},${loc.col}`)
     );
 
-    // 3. Calculate brick count: (rows * cols) / 5 * sqrt(level)
-    const brickCount = Math.floor(
-      (this.rows * this.cols) / 5 * Math.sqrt(this.level)
-    );
+    // 3. Everything else that changes with the level
+    const settings = levelSettings(this.level);
+    const brickCount = settings.bricks;
 
     // 4. Place Bricks randomly
     const bricks = [];
@@ -155,17 +155,13 @@ export class GameState {
       bricks.push(brick);
     }
 
-    // 5. Hide Bonuses in some Bricks
-    // bonusCount = sqrt(rows * cols)
-    // bonusTypes available = min(3, level - 1)  -- No bonuses on level 1
-    const maxBonusTypes = Math.min(3, this.level - 1);
-    if (maxBonusTypes > 0 && bricks.length > 0) {
-      const bonusCount = Math.floor(Math.sqrt(this.rows * this.cols));
-      const availableTypes = Bonus.TYPES.slice(0, maxBonusTypes);
+    // 5. Hide Bonuses in some Bricks (none on level 1)
+    if (settings.kinds > 0) {
+      const availableTypes = Bonus.TYPES.slice(0, settings.kinds);
 
       // Pick random bricks to hide bonuses in
       const shuffled = [...bricks].sort(() => Math.random() - 0.5);
-      const count = Math.min(bonusCount, shuffled.length);
+      const count = Math.min(settings.bonuses, shuffled.length);
       for (let i = 0; i < count; i++) {
         const type = availableTypes[Math.floor(Math.random() * availableTypes.length)];
         shuffled[i].setBonus(new Bonus(type));
@@ -189,23 +185,26 @@ export class GameState {
       this.players.push(player);
     }
 
-    const { seconds, computer: skill } = levelSettings(this.level);
+    const { seconds, computer: skill } = settings;
     this.roundTicks = Math.round(seconds * 1000 / TICK_RATE);
     this.computerPlayers = this.players.slice(this.humans)
       .map(bug => new ComputerPlayer(this, bug, { skill, random: this.random }));
 
-    // 7. Optionally spawn RandomBugs at higher levels (level 3+)
-    if (this.level >= 3) {
-      const bugCount = Math.floor(
-        (this.level - 2) * Math.sqrt(Math.min(this.rows, this.cols))
-      );
-      for (let i = 0; i < bugCount; i++) {
-        const loc = this._getRandomEmptyNonTaboo(taboo);
-        if (loc) {
-          const bug = new RandomBug();
-          bug.putSelfInGrid(this.grid, loc);
-        }
+    // 7. Enemy bugs, none of them close to a starting corner
+    const nearSpawn = new Set();
+    for (const loc of this.grid.getEmptyLocations()) {
+      if (spawnLocations.some(s => Math.abs(s.row - loc.row) + Math.abs(s.col - loc.col) < 4)) {
+        nearSpawn.add(`${loc.row},${loc.col}`);
       }
+    }
+    const enemies = [
+      ...Array.from({ length: settings.walkers }, () => new RandomBug(settings.enemyEvery)),
+      ...Array.from({ length: settings.builders },
+        () => new BlockBug(settings.enemyEvery, settings.blockEvery)),
+    ];
+    for (const enemy of enemies) {
+      const loc = this._getRandomEmptyNonTaboo(nearSpawn);
+      if (loc) enemy.putSelfInGrid(this.grid, loc);
     }
   }
 

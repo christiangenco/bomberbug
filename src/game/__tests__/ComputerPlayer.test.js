@@ -170,6 +170,25 @@ describe('placing bombs', () => {
     expect(players[0].grid).toBe(grid);
   });
 
+  it('goes for the spot that leaves a bug no way out', () => {
+    // Bug 1 sits at the end of a dead end: a bomb at its mouth traps it.
+    const { grid, players } = board(
+      '.0...',
+      'W.WWW',
+      '.....',
+      'WW.WW',
+      'WW1WW',
+    );
+    players[1].removeSelfFromGrid();
+    players[1].putSelfInGrid(grid, at(4, 2));
+    const computer = new ComputerPlayer({ players }, players[0], {
+      skill: { ...skill, attack: 0, trap: true },
+    });
+    ticks(computer, grid, 30);
+    expect(players[1].grid).toBeNull();
+    expect(players[0].grid).toBe(grid);
+  });
+
   it('takes at most one step per tick, and waits between steps when slow', () => {
     const { players } = board('0......1');
     const computer = new ComputerPlayer({ players }, players[0], {

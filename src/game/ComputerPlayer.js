@@ -169,21 +169,24 @@ export class ComputerPlayer {
     this.bug = bug;
     this.skill = skill;
     this.random = random;
-    this.ticks = 0;
+    this.wait = 1; // ticks until the next step; a fraction carries over
+    /** Plans are made as if every step took a whole number of ticks. */
+    this.every = Math.ceil(skill.moveEvery);
   }
 
   /** Called once per game tick, before the bombs count down. */
   act() {
     const { bug, skill } = this;
     if (bug.grid === null) return;
-    if (this.ticks++ % skill.moveEvery !== 0) return;
+    if (--this.wait > 1e-9) return;
+    this.wait += skill.moveEvery;
 
     const grid = bug.grid;
     const here = bug.location;
     const bombs = entitiesOf(grid, Bomb).filter(b => !b.exploding);
     const noticed = bombs.filter(b => b.owner === bug || BOMB_TIMER - b.timer >= skill.reaction);
     const danger = dangerMap(grid, noticed);
-    const reach = reachable(grid, here, danger, skill.moveEvery, { random: this.random });
+    const reach = reachable(grid, here, danger, this.every, { random: this.random });
 
     if (danger.has(key(here))) {
       this._flee(reach, danger);
@@ -256,10 +259,26 @@ export class ComputerPlayer {
     const mine = {
       location, radius: bug.bombRadius, isSuperBomb: bug.hasSuperBomb, timer: BOMB_TIMER,
     };
-    const ways = reachable(bug.grid, location, dangerMap(bug.grid, [...bombs, mine]), this.skill.moveEvery, {
+    const ways = reachable(bug.grid, location, dangerMap(bug.grid, [...bombs, mine]), this.every, {
       blocked: new Set([key(location)]), mustMove: true, random: this.random,
     });
     return [...ways.values()].sort((a, b) => a.steps - b.steps)[0] ?? null;
+  }
+
+  /** Would a bomb here leave another bug no way out? */
+  _traps(location, bombs) {
+    const { bug, game } = this;
+    const mine = {
+      location, radius: bug.bombRadius, isSuperBomb: bug.hasSuperBomb, timer: BOMB_TIMER,
+    };
+    const { cells } = blast(bug.grid, location, mine.radius, mine.isSuperBomb);
+    const targets = game.players.filter(p => p !== bug && p.grid !== null
+      && cells.some(cell => cell.equals(p.location)));
+    if (!targets.length) return false;
+    const danger = dangerMap(bug.grid, [...bombs, mine]);
+    return targets.some(target => reachable(bug.grid, target.location, danger, 2, {
+      blocked: new Set([key(location)]), random: this.random,
+    }).size === 0);
   }
 
   /** Arm and step away: the bomb falls on the cell the bug leaves. */
@@ -267,7 +286,8 @@ export class ComputerPlayer {
     if (!this._hasBomb()) return false;
     const here = this.bug.location;
     const worth = this._worth(here, danger);
-    if (!worth.brick && !(worth.bug && this.random() < this.skill.attack)) return false;
+    const trap = this.skill.trap && worth.bug && this._traps(here, bombs);
+    if (!trap && !worth.brick && !(worth.bug && this.random() < this.skill.attack)) return false;
     const way = this._escape(here, bombs);
     if (!way) return false;
     this.bug.placeBomb();
@@ -295,7 +315,9 @@ export class ComputerPlayer {
       for (const cell of cells) {
         if (cell.steps === 0) continue;
         const worth = this._worth(cell.location, danger);
-        if (worth.bug) spots.push({ ...cell, score: cell.steps - 6 });
+        if (this.skill.trap && worth.bug && cell.steps <= 4 && this._traps(cell.location, bombs)) {
+          spots.push({ ...cell, score: cell.steps - 30 });
+        } else if (worth.bug) spots.push({ ...cell, score: cell.steps - 6 });
         else if (worth.brick) spots.push({ ...cell, score: cell.steps + nearest(cell.location) / 2 });
       }
       spots.sort(byScore);

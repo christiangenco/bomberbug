@@ -3,6 +3,7 @@ import { GameState } from '../game/GameState.js';
 import { useGameLoop } from '../game/useGameLoop.js';
 import { useKeyboard } from '../game/useKeyboard.js';
 import { TICK_RATE } from '../game/constants.js';
+import { levelName } from '../game/levels.js';
 import GridComponent from './Grid.jsx';
 import HUD from './HUD.jsx';
 import Controls from './Controls.jsx';
@@ -17,9 +18,9 @@ import '../styles/Game.css';
  * renders Grid, HUD, Controls, pause button, touch controls,
  * screen shake, death animations, and sound controls.
  */
-function Game({ people, computers, onGameOver }) {
+function Game({ people, computers, level = 1, onGameOver }) {
   const [gameState] = useState(
-    () => new GameState({ playerCount: people + computers, computers, level: 1 }),
+    () => new GameState({ playerCount: people + computers, computers, level }),
   );
   const [isRunning, setIsRunning] = useState(true);
   const [shake, setShake] = useState(false);
@@ -92,7 +93,10 @@ function Game({ people, computers, onGameOver }) {
 
   return (
     <div className={`game${shake ? ' game--shake' : ''}`}>
-      <HUD players={gameState.players} people={people} />
+      <div className="game__top">
+        <h2 className="game__level">{levelName(level)}</h2>
+        <HUD players={gameState.players} people={people} />
+      </div>
       <div className="game__stage">
         <div className="game__grid-wrapper">
           <GridComponent grid={gameState.grid} renderTick={renderTick} />

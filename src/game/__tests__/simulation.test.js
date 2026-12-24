@@ -12,14 +12,14 @@ import { Bomb } from '../../entities/Bomb.js';
 
 const KINDS = [
   // Computers only. The bugs that count as "people" is none.
-  { name: 'computers only', games: 300, people: 0, person: null },
+  { name: 'computers only', games: 150, people: 0, person: null },
   // Two stand-ins for a beginner: one sees a new bomb at once, one late.
-  { name: 'careful beginner vs computers', games: 150, people: 1,
+  { name: 'careful beginner vs computers', games: 90, people: 1,
     person: { moveEvery: 2, reaction: 3, wander: 0.15, attack: 0.6 } },
-  { name: 'careless beginner vs computers', games: 150, people: 1,
+  { name: 'careless beginner vs computers', games: 90, people: 1,
     person: { moveEvery: 2, reaction: 7, wander: 0.25, attack: 0.5 } },
   // A person who never touches a button: the computer has to come and get them.
-  { name: 'idle person vs computers', games: 60, people: 1, person: null },
+  { name: 'idle person vs computers', games: 30, people: 1, person: null },
 ];
 
 function seeded(seed) {

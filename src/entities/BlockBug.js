@@ -8,10 +8,12 @@ import { Entity } from '../engine/Entity.js';
  * When killed, all blocks it placed are destroyed.
  */
 export class BlockBug extends RandomBug {
-  constructor(moveInterval = null) {
+  constructor(moveInterval = null, blockEvery = 1) {
     super(moveInterval);
     this.color = 'purple';
     this.placedBlocks = [];
+    this.blockEvery = blockEvery;
+    this.stepsSinceBlock = 0;
   }
 
   /**
@@ -40,6 +42,8 @@ export class BlockBug extends RandomBug {
         this.direction = dir;
         const dest = this.location.adjacentLocation(dir);
         this.moveTo(dest);
+        if (++this.stepsSinceBlock < this.blockEvery) return;
+        this.stepsSinceBlock = 0;
 
         // Leave a brick or wall behind (75% brick, 25% wall)
         const block = Math.random() > 0.25 ? new Brick() : new Wall();
