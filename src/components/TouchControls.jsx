@@ -13,14 +13,12 @@ function TouchControls({ gameState }) {
   }, [gameState]);
 
   const handleMove = useCallback((direction) => (e) => {
-    e.preventDefault();
     e.stopPropagation();
     const player = getPlayer();
     if (player) player.move(direction);
   }, [getPlayer]);
 
   const handleBomb = useCallback((e) => {
-    e.preventDefault();
     e.stopPropagation();
     const player = getPlayer();
     if (player) player.placeBomb();

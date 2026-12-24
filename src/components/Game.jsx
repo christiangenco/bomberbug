@@ -57,26 +57,8 @@ function Game({ playerCount, onGameOver }) {
   // Combined render key so Grid always gets fresh data
   const renderTick = tick + inputTick;
 
-  // Sound: unlock on first click (browser autoplay policy) & preload
-  const audioUnlocked = useRef(false);
   useEffect(() => {
     soundManager.preload(SOUNDS);
-
-    const unlock = () => {
-      if (!audioUnlocked.current) {
-        audioUnlocked.current = true;
-        soundManager.playMusic('background_music');
-      }
-    };
-
-    document.addEventListener('click', unlock, { once: true });
-    document.addEventListener('touchstart', unlock, { once: true });
-
-    return () => {
-      soundManager.stopMusic();
-      document.removeEventListener('click', unlock);
-      document.removeEventListener('touchstart', unlock);
-    };
   }, []);
 
   // Check for game over
@@ -84,7 +66,6 @@ function Game({ playerCount, onGameOver }) {
     if (gameState.gameOver && !gameOverFired.current) {
       gameOverFired.current = true;
       setIsRunning(false);
-      soundManager.stopMusic();
       // Small delay so the final state renders before transition
       const id = setTimeout(() => onGameOver(gameState.winner), 600);
       return () => clearTimeout(id);

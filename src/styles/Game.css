@@ -1,4 +1,10 @@
 /* ── App Layout ───────────────────────────────────────── */
+/* #root may sit directly in <body> or inside a <main> (GXB Sites). */
+body {
+  margin: 0;
+  background: #1a1a2e;
+}
+
 .app {
   min-height: 100vh;
   background: #1a1a2e;

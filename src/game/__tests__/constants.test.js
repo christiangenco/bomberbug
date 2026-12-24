@@ -143,7 +143,6 @@ describe('constants', () => {
 
   describe('Sound list', () => {
     it('has expected sounds', () => {
-      expect(SOUNDS).toContain('background_music');
       expect(SOUNDS).toContain('fireball');
       expect(SOUNDS).toContain('bomb_dropped');
       expect(SOUNDS).toContain('dead_bug');

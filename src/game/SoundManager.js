@@ -5,28 +5,43 @@
 export class SoundManager {
   constructor() {
     this.sounds = new Map();
+    this.loads = new Map();
     this.music = null;
     this.muted = false;
     this.volume = 0.5;
   }
 
   /**
-   * Preload sound files for instant playback.
+   * Preload sound files for instant playback. Each file is fetched whole and
+   * played from a blob: address, because GXB Sites does not answer Range
+   * requests and Safari can then refuse to play the file.
    * @param {string[]} names - Sound names (without path/extension)
    * @param {string} [basePath='/sound'] - Base path for sound files
+   * @returns {Promise<unknown>} settles when every file loaded or failed
    */
   preload(names, basePath = '/sound') {
-    if (typeof Audio === 'undefined') return;
+    if (typeof Audio === 'undefined') return Promise.resolve();
 
-    names.forEach(name => {
-      try {
-        const audio = new Audio(`${basePath}/${name}.mp3`);
-        audio.preload = 'auto';
-        this.sounds.set(name, audio);
-      } catch {
-        // Ignore errors in environments without Audio support
+    return Promise.all(names.map(name => {
+      if (!this.loads.has(name)) {
+        this.loads.set(name, this._load(name, `${basePath}/${name}.mp3`));
       }
-    });
+      return this.loads.get(name);
+    }));
+  }
+
+  /** A sound that cannot be loaded stays silent and is tried again next game. */
+  async _load(name, path) {
+    try {
+      const response = await fetch(path);
+      if (!response.ok) throw new Error(`${response.status} ${path}`);
+      const blob = new Blob([await response.arrayBuffer()], { type: 'audio/mpeg' });
+      const audio = new Audio(URL.createObjectURL(blob));
+      audio.preload = 'auto';
+      this.sounds.set(name, audio);
+    } catch {
+      this.loads.delete(name);
+    }
   }
 
   /**

@@ -28,6 +28,11 @@ describe('SoundManager', () => {
   beforeEach(() => {
     // Set up global Audio mock
     globalThis.Audio = MockAudio;
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({
+      ok: true,
+      arrayBuffer: () => Promise.resolve(new ArrayBuffer(4)),
+    })));
+    URL.createObjectURL = vi.fn(() => 'blob:mock'); // jsdom has none
     sm = new SoundManager();
   });
 
@@ -42,41 +47,59 @@ describe('SoundManager', () => {
   });
 
   describe('preload', () => {
-    it('loads sounds into the map', () => {
-      sm.preload(['explosion', 'bonus']);
+    it('loads sounds into the map', async () => {
+      await sm.preload(['explosion', 'bonus']);
       expect(sm.sounds.size).toBe(2);
       expect(sm.sounds.has('explosion')).toBe(true);
       expect(sm.sounds.has('bonus')).toBe(true);
     });
 
-    it('creates Audio with correct path', () => {
-      sm.preload(['explosion']);
-      const audio = sm.sounds.get('explosion');
-      expect(audio.src).toBe('/sound/explosion.mp3');
+    it('fetches the file and plays it from a blob address', async () => {
+      await sm.preload(['explosion']);
+      expect(fetch).toHaveBeenCalledWith('/sound/explosion.mp3');
+      expect(URL.createObjectURL.mock.calls[0][0].type).toBe('audio/mpeg');
+      expect(sm.sounds.get('explosion').src).toBe('blob:mock');
     });
 
-    it('supports custom base path', () => {
-      sm.preload(['explosion'], '/assets/audio');
-      const audio = sm.sounds.get('explosion');
-      expect(audio.src).toBe('/assets/audio/explosion.mp3');
+    it('supports custom base path', async () => {
+      await sm.preload(['explosion'], '/assets/audio');
+      expect(fetch).toHaveBeenCalledWith('/assets/audio/explosion.mp3');
     });
 
-    it('sets preload to auto', () => {
-      sm.preload(['explosion']);
-      const audio = sm.sounds.get('explosion');
-      expect(audio.preload).toBe('auto');
+    it('sets preload to auto', async () => {
+      await sm.preload(['explosion']);
+      expect(sm.sounds.get('explosion').preload).toBe('auto');
     });
 
-    it('handles missing Audio constructor gracefully', () => {
+    it('fetches each sound only once', async () => {
+      await sm.preload(['explosion']);
+      await sm.preload(['explosion']);
+      expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['the request fails', () => Promise.reject(new TypeError('offline'))],
+      ['the file is missing', () => Promise.resolve({ ok: false, status: 404 })],
+    ])('carries on when %s, and tries again later', async (_, failure) => {
+      fetch.mockImplementationOnce(failure);
+      await sm.preload(['explosion']);
+      expect(sm.sounds.size).toBe(0);
+      expect(() => sm.play('explosion')).not.toThrow();
+
+      await sm.preload(['explosion']);
+      expect(sm.sounds.has('explosion')).toBe(true);
+    });
+
+    it('handles missing Audio constructor gracefully', async () => {
       delete globalThis.Audio;
-      expect(() => sm.preload(['explosion'])).not.toThrow();
+      await sm.preload(['explosion']);
       expect(sm.sounds.size).toBe(0);
     });
   });
 
   describe('play', () => {
-    beforeEach(() => {
-      sm.preload(['explosion', 'bonus']);
+    beforeEach(async () => {
+      await sm.preload(['explosion', 'bonus']);
     });
 
     it('plays a loaded sound', () => {
@@ -131,14 +154,14 @@ describe('SoundManager', () => {
 
   describe('playMusic', () => {
     it('creates a looping audio element', () => {
-      sm.playMusic('background_music');
+      sm.playMusic('music_track');
       expect(sm.music).not.toBeNull();
       expect(sm.music.loop).toBe(true);
     });
 
     it('sets music volume to half of effects volume', () => {
       sm.setVolume(0.8);
-      sm.playMusic('background_music');
+      sm.playMusic('music_track');
       expect(sm.music.volume).toBe(0.4);
     });
 
@@ -155,19 +178,19 @@ describe('SoundManager', () => {
 
     it('does not play when muted', () => {
       sm.setMuted(true);
-      sm.playMusic('background_music');
+      sm.playMusic('music_track');
       expect(sm.music).toBeNull();
     });
 
     it('handles missing Audio constructor gracefully', () => {
       delete globalThis.Audio;
-      expect(() => sm.playMusic('background_music')).not.toThrow();
+      expect(() => sm.playMusic('music_track')).not.toThrow();
     });
   });
 
   describe('stopMusic', () => {
     it('stops and clears the music', () => {
-      sm.playMusic('background_music');
+      sm.playMusic('music_track');
       const pauseSpy = vi.fn();
       sm.music.pause = pauseSpy;
 
@@ -191,7 +214,7 @@ describe('SoundManager', () => {
     });
 
     it('pauses music when muting', () => {
-      sm.playMusic('background_music');
+      sm.playMusic('music_track');
       const pauseSpy = vi.fn();
       sm.music.pause = pauseSpy;
 
@@ -200,7 +223,7 @@ describe('SoundManager', () => {
     });
 
     it('resumes music when unmuting', () => {
-      sm.playMusic('background_music');
+      sm.playMusic('music_track');
       sm.setMuted(true);
 
       const playSpy = vi.fn().mockResolvedValue(undefined);
@@ -228,7 +251,7 @@ describe('SoundManager', () => {
     });
 
     it('updates music volume when music is playing', () => {
-      sm.playMusic('background_music');
+      sm.playMusic('music_track');
       sm.setVolume(0.6);
       expect(sm.music.volume).toBe(0.3); // Music is half volume
     });

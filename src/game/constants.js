@@ -23,7 +23,6 @@ export const DIRECTIONS = {
 };
 
 export const SOUNDS = [
-  'background_music',
   'bomb_armed', 'bomb_dropped', 'ticking',
   'countdown1', 'countdown2', 'countdown3',
   'fireball', 'bonus_revealed', 'bonus_gotten',

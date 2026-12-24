@@ -1,4 +1,9 @@
 /* ── Menu Screen ──────────────────────────────────────── */
+.menu,
+.game-over {
+  box-sizing: border-box;
+}
+
 .menu {
   text-align: center;
   padding: 40px 20px;
@@ -212,8 +217,9 @@
     transform: scale(0.92);
   }
 
-  /* Give room for touch controls at bottom */
-  .game {
+  /* Give room for touch controls at bottom. Two classes, so that the narrow
+     screen `.game { padding }` rule in Game.css cannot cancel it. */
+  .app .game {
     padding-bottom: 170px;
   }
 }

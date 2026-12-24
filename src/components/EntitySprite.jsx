@@ -1,32 +1,35 @@
 import React from 'react';
+import { Wall } from '../entities/Wall.js';
+import { Brick } from '../entities/Brick.js';
+import { Bonus } from '../entities/Bonus.js';
 import { BomberBug } from '../entities/BomberBug.js';
 import { RandomBug } from '../entities/RandomBug.js';
 import { Fire } from '../entities/Fire.js';
 import { Bomb } from '../entities/Bomb.js';
 
 /**
- * Sprite file lookup map.
- * Keys are entity constructor names; values are functions or strings.
+ * Sprite lookup: [entity class, alt text, file name resolver].
+ * Matches with instanceof, never constructor.name: the production build
+ * shortens class names. BlockBug extends RandomBug and shares its picture.
  */
-const SPRITE_MAP = {
-  Wall:      () => 'Wall.GIF',
-  Brick:     () => 'Brick.GIF',
-  RandomBug: () => 'RandomBug.GIF',
-  BlockBug:  () => 'RandomBug.GIF',
-  BomberBug: () => 'BomberBug.gif',
-  Bonus:     (e) => `Bonus${e.getImageSuffix()}.GIF`,
-  Bomb:      (e) => {
+const SPRITES = [
+  [Wall,      'Wall',      () => 'Wall.GIF'],
+  [Brick,     'Brick',     () => 'Brick.GIF'],
+  [RandomBug, 'RandomBug', () => 'RandomBug.GIF'],
+  [BomberBug, 'BomberBug', () => 'BomberBug.gif'],
+  [Bonus,     'Bonus',     (e) => `Bonus${e.getImageSuffix()}.GIF`],
+  [Bomb,      'Bomb',      (e) => {
     const suffix = e.getImageSuffix();
     if (suffix === 'CentralFire') return 'BombCentralFire.GIF';
     if (suffix === 'SuperBomb') return 'BombSuperBomb.GIF';
     if (suffix) return `Bomb${suffix}.gif`;
     return 'Bomb.gif';
-  },
-  Fire:      (e) => {
+  }],
+  [Fire,      'Fire',      (e) => {
     const suffix = e.getImageSuffix();
     return suffix === 'Middle' ? 'FireMiddle.GIF' : 'Fire.GIF';
-  },
-};
+  }],
+];
 
 /** Hue-rotation degrees to tint the base red BomberBug sprite. */
 const HUE_ROTATIONS = {
@@ -36,10 +39,11 @@ const HUE_ROTATIONS = {
   green:  100,
 };
 
-function getSpriteSrc(entity) {
-  const name = entity.constructor.name;
-  const resolver = SPRITE_MAP[name];
-  return `/img/${resolver ? resolver(entity) : 'Bonus.GIF'}`;
+function getSprite(entity) {
+  const match = SPRITES.find(([Type]) => entity instanceof Type);
+  return match
+    ? { src: `/img/${match[2](entity)}`, alt: match[1] }
+    : { src: '/img/Bonus.GIF', alt: 'Unknown' };
 }
 
 /**
@@ -49,7 +53,7 @@ function getSpriteSrc(entity) {
  * Applies bomb pulse CSS class for Bomb entities.
  */
 function EntitySprite({ entity }) {
-  const src = getSpriteSrc(entity);
+  const { src, alt } = getSprite(entity);
   const isFire = entity instanceof Fire;
   const isBug = entity instanceof BomberBug || entity instanceof RandomBug;
   const isBomb = entity instanceof Bomb;
@@ -82,11 +86,12 @@ function EntitySprite({ entity }) {
     <img
       className={className}
       src={src}
-      alt={entity.constructor.name}
+      alt={alt}
       style={style}
       draggable={false}
     />
   );
 }
 
-export default React.memo(EntitySprite);
+// Not memoized: the game changes entities in place (bomb timer, direction).
+export default EntitySprite;

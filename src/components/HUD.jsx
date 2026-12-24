@@ -39,4 +39,5 @@ function PlayerStatus({ player, playerIndex }) {
   );
 }
 
-export default React.memo(HUD);
+// Not memoized: `players` is the same array for the whole game.
+export default HUD;
