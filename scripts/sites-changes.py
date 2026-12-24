@@ -22,7 +22,9 @@ CSP = "; ".join([
     "default-src 'none'",
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:",
+    # cdn.gxbsites.com serves the icons that Sites puts in the page head.
+    "img-src 'self' data: https://cdn.gxbsites.com",
+    "manifest-src 'self'",
     "connect-src 'self'",
     "media-src 'self' blob:",
     "base-uri 'none'",
