@@ -31,12 +31,14 @@ const SPRITES = [
   }],
 ];
 
-/** Hue-rotation degrees to tint the base red BomberBug sprite. */
-const HUE_ROTATIONS = {
-  red:    0,
-  orange: 30,
-  blue:   200,
-  green:  100,
+/**
+ * Filters that recolour the red sprite; white and black stay as they are.
+ * Turning the hue alone gives a darker red, not orange: it needs the light too.
+ */
+const COLOR_FILTERS = {
+  orange: 'hue-rotate(54deg) brightness(2.9)',
+  blue:   'hue-rotate(200deg)',
+  green:  'hue-rotate(100deg)',
 };
 
 function getSprite(entity) {
@@ -48,7 +50,7 @@ function getSprite(entity) {
 
 /**
  * Renders the sprite image for a single entity.
- * Applies hue-rotate tinting for BomberBug players.
+ * Applies colour filters for BomberBug players.
  * Applies fire pulse CSS class for Fire entities.
  * Applies bomb pulse CSS class for Bomb entities.
  */
@@ -64,11 +66,8 @@ function EntitySprite({ entity }) {
     if (entity.direction) {
       style.transform = `rotate(${entity.direction}deg)`;
     }
-    if (entity.color && HUE_ROTATIONS[entity.color] !== undefined) {
-      const deg = HUE_ROTATIONS[entity.color];
-      if (deg !== 0) {
-        style.filter = `hue-rotate(${deg}deg)`;
-      }
+    if (COLOR_FILTERS[entity.color]) {
+      style.filter = COLOR_FILTERS[entity.color];
     }
   }
 
