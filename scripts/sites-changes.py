@@ -18,6 +18,8 @@ from pathlib import Path
 
 DESCRIPTION = "A Bomberman-style game for 2 to 4 players on one keyboard."
 FAVICON = "assets/img/BomberBug.gif"
+# Goes inside the page head, so the screen is not white while the css file loads.
+HEAD_CSS = "html, body { background: #1a1a2e; }"
 CSP = "; ".join([
     "default-src 'none'",
     "script-src 'self'",
@@ -78,10 +80,14 @@ def main(dist, out):
     }})
     changes.append({"op": "put", "kind": "page", "key": "/", "document": {
         "format": "html",
+        "css": HEAD_CSS,
         "metadata": {"title": "BomberBug", "description": DESCRIPTION},
         "body": (
             f'<link rel="stylesheet" href="/{names["css"]}">'
-            '<div id="root"></div>'
+            # Text for a visitor or a search engine without JavaScript.
+            # The game replaces it when it starts.
+            '<div id="root"><h1>BomberBug</h1>'
+            '<p>A classic Bomberman-style game for 2 to 4 players in your browser.</p></div>'
             f'<script type="module" src="/{names["js"]}"></script>'
         ),
     }})
